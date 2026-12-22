@@ -42,6 +42,26 @@ export function WritersPanel({ me, people, tally }: { me: Profile; people: Profi
     else router.refresh();
   };
 
+  const manage = async (p: Profile, action: "remove" | "restore") => {
+    const n = tally[p.id]?.published ?? 0;
+    const who = p.full_name || "this writer";
+    const ask = action === "restore"
+      ? `Let ${who} sign in again?`
+      : n > 0
+        ? `Remove ${who}?\n\nThey won't be able to sign in. Their unpublished drafts will be deleted. Their ${n} published ${n === 1 ? "story stays" : "stories stay"} on the site under their name.`
+        : `Remove ${who}?\n\nTheir account and any unpublished drafts will be deleted permanently. This can't be undone.`;
+    if (!confirm(ask)) return;
+    setMsg(null);
+    const { data, error } = await supabase.functions.invoke("manage-writer", { body: { id: p.id, action } });
+    if (error || data?.error) {
+      let text = data?.error || error?.message || "Something went wrong.";
+      try { const ctx = (error as { context?: Response })?.context; if (ctx) text = (await ctx.json()).error ?? text; } catch { /* keep default */ }
+      return setMsg({ kind: "err", text });
+    }
+    setMsg({ kind: "ok", text: data.result === "deleted" ? `${who} was removed and their account deleted.` : data.result === "removed" ? `${who} was removed. Their published stories stay up.` : `${who} can sign in again.` });
+    router.refresh();
+  };
+
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
       <div>
@@ -49,7 +69,7 @@ export function WritersPanel({ me, people, tally }: { me: Profile; people: Profi
         <h1 className="headline mt-2 text-3xl">Writers</h1>
         <ul className="mt-6 divide-y divide-[var(--line)] rounded-xl border rule">
           {people.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+            <li key={p.id} className={`flex ${p.removed_at ? "opacity-60" : ""} flex-wrap items-center gap-4 px-5 py-4`}>
               {p.avatar_url ? (
                 <img src={p.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
               ) : (
@@ -62,16 +82,29 @@ export function WritersPanel({ me, people, tally }: { me: Profile; people: Profi
                   {p.slug && <> · <a className="hover:text-orange" href={`/author/${p.slug}`} target="_blank">author page ↗</a></>}
                 </div>
               </div>
+              {p.removed_at ? (
+                <>
+                  <span className="rounded-full bg-panel px-3 py-1 text-xs text-muted">Removed</span>
+                  <button type="button" className="btn-ghost text-sm" onClick={() => manage(p, "restore")}>Restore</button>
+                </>
+              ) : (
+              <>
               <select aria-label={`Role for ${p.full_name}`} className="field w-auto text-sm" value={p.role}
                 onChange={(e) => setRole(p, e.target.value as "editor" | "writer")}>
                 <option value="writer">Writer</option>
                 <option value="editor">Editor</option>
               </select>
+              {p.id !== me.id && p.role === "writer" && (
+                <button type="button" className="text-sm text-muted hover:text-danger" onClick={() => manage(p, "remove")}>Remove</button>
+              )}
+              </>
+              )}
             </li>
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted">
           Writers draft and submit stories. Editors publish, mark breaking news and manage the newsroom.
+          To remove an editor, change them to Writer first.
         </p>
       </div>
 

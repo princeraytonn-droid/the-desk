@@ -1,6 +1,7 @@
 export type Source = { title: string; publisher?: string; url: string };
 
 export type Profile = {
+  removed_at?: string | null;
   id: string;
   full_name: string;
   slug: string | null;
