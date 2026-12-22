@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -40,7 +41,7 @@ export default function Login() {
       {mode === "login" && (
         <div>
           <label htmlFor="pw" className="label">Password</label>
-          <input id="pw" type="password" autoComplete="current-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordInput id="pw" autoComplete="current-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
       )}
       {msg && <p role="status" className="text-sm text-muted">{msg}</p>}

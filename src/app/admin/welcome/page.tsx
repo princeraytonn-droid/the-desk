@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import PasswordInput from "@/components/PasswordInput";
 
 // Invitation and password-reset links land here. The browser client reads the session from the link.
 export default function Welcome() {
@@ -62,7 +63,7 @@ export default function Welcome() {
       </div>
       <div>
         <label htmlFor="pw" className="label">Choose a password (8+ characters)</label>
-        <input id="pw" type="password" autoComplete="new-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <PasswordInput id="pw" autoComplete="new-password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </div>
       {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
       <button className="btn w-full" disabled={busy}>{busy ? "Saving…" : "Enter the newsroom"}</button>
