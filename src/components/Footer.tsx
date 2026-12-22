@@ -33,7 +33,7 @@ export function Footer({ sections }: { sections: Section[] }) {
         </div>
       </div>
       <div className="border-t rule">
-        <p className="mx-auto max-w-7xl px-5 py-5 text-xs text-muted md:px-8">
+        <p className="mx-auto max-w-7xl px-5 py-5 text-center text-xs text-muted md:px-8">
           © {new Date().getFullYear()} Ray Creatives. Reporting credits original sources; links open the original publisher.
         </p>
       </div>
