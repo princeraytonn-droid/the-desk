@@ -19,13 +19,15 @@ export function Masthead({ sections }: { sections: Section[] }) {
         </div>
       </div>
       <div className="mx-auto max-w-7xl px-5 pb-5 pt-3 text-center md:px-8">
-        <Link href="/" className="inline-block" aria-label="The Desk, home">
+        <Link href="/" className="block" aria-label="The Desk, home">
           <span className="headline block text-5xl tracking-tight md:text-7xl">The Desk</span>
         </Link>
-        <a href="https://www.raycreatives.co.ke" className="mt-2 inline-flex items-center gap-2 text-xs text-muted hover:text-soft">
-          <span>by</span>
-          <Logo className="h-6" />
-        </a>
+        <div className="mt-2 flex justify-center">
+          <a href="https://www.raycreatives.co.ke" className="inline-flex items-center gap-2 text-xs text-muted hover:text-soft">
+            <span>by</span>
+            <Logo className="h-7" />
+          </a>
+        </div>
       </div>
       <nav aria-label="Sections" className="border-t rule">
         <ul className="mx-auto flex max-w-7xl gap-6 overflow-x-auto px-5 py-3 text-sm md:justify-center md:px-8">
