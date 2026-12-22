@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import PasswordInput from "@/components/PasswordInput";
+import AuthSplit from "@/components/AuthSplit";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -29,10 +30,18 @@ export default function Login() {
   };
 
   return (
-    <form onSubmit={submit} className="mx-auto mt-8 max-w-sm space-y-5 rounded-2xl border rule bg-panel/50 p-8">
+    <AuthSplit
+      eyebrow="The Desk · Newsroom"
+      title="Where the stories get made."
+      intro={<>
+        <p>Write, edit and publish news and analysis on the agencies and holding companies shaping advertising, with an African lens.</p>
+        <p className="text-sm text-muted">Writers draft and submit. The editor reviews, schedules and publishes.</p>
+      </>}
+    >
+    <form onSubmit={submit} className="space-y-5 rounded-2xl border rule bg-panel/50 p-8">
       <div>
         <div className="eyebrow">Newsroom</div>
-        <h1 className="headline mt-2 text-2xl">{mode === "login" ? "Sign in" : "Reset password"}</h1>
+        <h2 className="headline mt-2 text-2xl">{mode === "login" ? "Sign in" : "Reset password"}</h2>
       </div>
       <div>
         <label htmlFor="em" className="label">Email</label>
@@ -51,5 +60,6 @@ export default function Login() {
       </button>
       <p className="text-center text-xs text-muted">The Desk is invite-only. Ask the editor for an invitation.</p>
     </form>
+    </AuthSplit>
   );
 }

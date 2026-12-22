@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import PasswordInput from "@/components/PasswordInput";
+import AuthSplit from "@/components/AuthSplit";
 
 // Invitation and password-reset links land here. The browser client reads the session from the link.
 export default function Welcome() {
@@ -52,10 +53,18 @@ export default function Welcome() {
     );
 
   return (
-    <form onSubmit={submit} className="mx-auto mt-8 max-w-sm space-y-5 rounded-2xl border rule bg-panel/50 p-8">
+    <AuthSplit
+      eyebrow="Welcome to the newsroom"
+      title="You're on The Desk."
+      intro={<>
+        <p>Set your byline name and a password, and you can start drafting stories straight away.</p>
+        <p className="text-sm text-muted">Your drafts stay private until you submit them. The editor reviews every story before it goes live.</p>
+      </>}
+    >
+    <form onSubmit={submit} className="space-y-5 rounded-2xl border rule bg-panel/50 p-8">
       <div>
-        <div className="eyebrow">Welcome to the newsroom</div>
-        <h1 className="headline mt-2 text-2xl">Set up your account</h1>
+        <div className="eyebrow">Your account</div>
+        <h2 className="headline mt-2 text-2xl">Set up your account</h2>
       </div>
       <div>
         <label htmlFor="nm" className="label">Your name, as it appears on your byline</label>
@@ -68,5 +77,6 @@ export default function Welcome() {
       {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
       <button className="btn w-full" disabled={busy}>{busy ? "Saving…" : "Enter the newsroom"}</button>
     </form>
+    </AuthSplit>
   );
 }
