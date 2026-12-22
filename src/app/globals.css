@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --color-orange: oklch(0.7 0.17 45);
+  --color-navy-deep: oklch(0.18 0.06 260);
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+}
+
+/* Dark is the default, like raycreatives.co.ke */
+:root {
+  color-scheme: dark;
+  --ink: oklch(0.17 0.06 260);
+  --panel: oklch(0.22 0.07 260);
+  --soft: oklch(0.97 0.006 260);
+  --muted: oklch(0.76 0.02 260);
+  --line: oklch(0.6 0.05 260 / 20%);
+  --field: oklch(0.2 0.065 260);
+  --danger: oklch(0.68 0.2 25);
+  --ok: oklch(0.75 0.15 155);
+}
+html.light {
+  color-scheme: light;
+  --ink: oklch(0.985 0.004 85);
+  --panel: oklch(0.955 0.008 85);
+  --soft: oklch(0.18 0.06 260);
+  --muted: oklch(0.43 0.03 260);
+  --line: oklch(0.18 0.06 260 / 14%);
+  --field: oklch(1 0 0);
+  --danger: oklch(0.55 0.2 25);
+  --ok: oklch(0.52 0.13 155);
+}
+
+html { background: var(--ink); color: var(--soft); }
+body { font-family: var(--font-sans); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+
+.eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-orange); font-weight: 600; }
+.headline { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
+.rule { border-color: var(--line); }
+
+/* Logo: white in dark mode, full colour in light mode (files are 1080px squares, cropped to the mark) */
+.rc-logo { position: relative; display: block; aspect-ratio: 2 / 1; overflow: hidden; }
+.rc-logo-white { position: absolute; left: -21.8%; top: -93.6%; width: 143.6%; max-width: none; }
+.rc-logo-color { display: none; width: 100%; height: 100%; object-fit: contain; }
+html.light .rc-logo-white { display: none; }
+html.light .rc-logo-color { display: block; }
+
+/* Article body */
+.prose-desk { font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.75; }
+.prose-desk > * + * { margin-top: 1.25em; }
+.prose-desk h2 { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.25; margin-top: 2em; font-weight: 600; }
+.prose-desk h3 { font-family: var(--font-sans); font-size: 1.2rem; font-weight: 700; margin-top: 1.6em; }
+.prose-desk a { color: var(--color-orange); text-decoration: underline; text-underline-offset: 3px; }
+.prose-desk blockquote { border-left: 3px solid var(--color-orange); padding-left: 1.1rem; font-style: italic; color: var(--muted); }
+.prose-desk ul { list-style: disc; padding-left: 1.4rem; }
+.prose-desk ol { list-style: decimal; padding-left: 1.4rem; }
+.prose-desk li + li { margin-top: 0.4em; }
+.prose-desk img { border-radius: 0.5rem; width: 100%; }
+.prose-desk hr { border-color: var(--line); margin: 2.5em 0; }
+.prose-desk code { font-size: 0.9em; background: var(--panel); padding: 0.1em 0.35em; border-radius: 0.25rem; }
+.prose-desk table { width: 100%; font-family: var(--font-sans); font-size: 0.95rem; border-collapse: collapse; }
+.prose-desk th, .prose-desk td { border-bottom: 1px solid var(--line); padding: 0.5rem; text-align: left; }
+
+/* Forms (dashboard) */
+.field {
+  width: 100%; border-radius: 0.55rem; border: 1px solid var(--line); background: var(--field);
+  padding: 0.65rem 0.85rem; color: var(--soft); outline: none; transition: border-color .2s;
+}
+.field:focus { border-color: var(--color-orange); }
+.label { display: block; margin-bottom: 0.35rem; font-size: 0.78rem; color: var(--muted); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border-radius: 999px;
+  background: var(--color-orange); color: var(--color-navy-deep); padding: .6rem 1.15rem; font-weight: 600; font-size: .88rem;
+  transition: transform .2s, opacity .2s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: .5; transform: none; cursor: not-allowed; }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: .45rem; border-radius: 999px; border: 1px solid var(--line);
+  padding: .5rem .95rem; font-size: .84rem; color: var(--soft); transition: border-color .2s;
+}
+.btn-ghost:hover { border-color: var(--color-orange); }
+
+@keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.live-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
