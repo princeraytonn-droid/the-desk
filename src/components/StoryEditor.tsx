@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { createClient } from "@/lib/supabase/browser";
+import DeleteStoryButton from "@/components/DeleteStoryButton";
 import { refreshPublic } from "@/app/admin/actions";
 import type { Article, Company, Profile, Section, Source, Status } from "@/lib/types";
 
@@ -96,15 +97,6 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
     setBusy(false);
     setMsg({ kind: "ok", text: okText });
     router.refresh();
-  };
-
-  const remove = async () => {
-    if (!confirm("Delete this draft permanently? This can't be undone.")) return;
-    setBusy(true);
-    const { error } = await supabase.from("articles").delete().eq("id", a.id);
-    setBusy(false);
-    if (error) return setMsg({ kind: "err", text: error.message });
-    router.push("/admin");
   };
 
   // ─── Uploads ──────────────────────────────────────────────────────────────
@@ -350,8 +342,10 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
               )}
             </>
           )}
-          {(editor || (own && a.status === "draft")) && a.status !== "published" && (
-            <button className="w-full text-xs text-muted hover:text-danger" disabled={busy} onClick={remove}>Delete</button>
+          {(editor || (own && a.status === "draft")) && (
+            <div className="border-t rule pt-3">
+              <DeleteStoryButton id={a.id} title={a.title} published={a.status === "published"} variant="panel" after="list" />
+            </div>
           )}
         </div>
 

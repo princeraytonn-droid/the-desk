@@ -30,3 +30,15 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/admin/login");
 }
+
+/** Delete a story. Row-level security decides who may: editors any story, writers only their own drafts. */
+export async function deleteStory(id: string) {
+  const supabase = await createClient();
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return { error: "Please sign in again." };
+  const { data, error } = await supabase.from("articles").delete().eq("id", id).select("slug");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "You can't delete this story." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

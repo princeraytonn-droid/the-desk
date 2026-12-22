@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { newStory } from "./actions";
 import type { Profile, Status } from "@/lib/types";
 import { timeAgo } from "@/lib/site";
+import DeleteStoryButton from "@/components/DeleteStoryButton";
 
 const TABS: { key: string; label: string }[] = [
   { key: "all", label: "All" },
@@ -23,7 +24,7 @@ const BADGE: Record<string, string> = {
 };
 
 type Row = {
-  id: string; slug: string; title: string; status: Status; is_breaking: boolean; published_at: string | null;
+  author_id: string; id: string; slug: string; title: string; status: Status; is_breaking: boolean; published_at: string | null;
   updated_at: string; author: { full_name: string } | null; section: { name: string } | null;
 };
 
@@ -37,7 +38,7 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
 
   const { data } = await supabase
     .from("articles")
-    .select("id, slug, title, status, is_breaking, published_at, updated_at, author:profiles!articles_author_id_fkey(full_name), section:sections(name)")
+    .select("id, author_id, slug, title, status, is_breaking, published_at, updated_at, author:profiles!articles_author_id_fkey(full_name), section:sections(name)")
     .order("updated_at", { ascending: false })
     .limit(300);
   const all = (data as unknown as Row[]) ?? [];
@@ -78,8 +79,8 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
           {rows.map((r) => {
             const s = stateOf(r);
             return (
-              <li key={r.id}>
-                <Link href={`/admin/story/${r.id}`} className="grid gap-2 px-5 py-4 hover:bg-panel/60 md:grid-cols-[1fr_auto] md:items-center">
+              <li key={r.id} className="flex items-center hover:bg-panel/60">
+                <Link href={`/admin/story/${r.id}`} className="grid min-w-0 flex-1 gap-2 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${BADGE[s]}`}>
@@ -95,6 +96,11 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
                     <div>Edited {timeAgo(r.updated_at)}</div>
                   </div>
                 </Link>
+                <div className="w-12 shrink-0 pr-3">
+                  {(editor || (r.author_id === u.user!.id && r.status === "draft")) && (
+                    <DeleteStoryButton id={r.id} title={r.title} published={r.status === "published"} />
+                  )}
+                </div>
               </li>
             );
           })}
