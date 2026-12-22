@@ -333,7 +333,12 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
             </>
           ) : locked ? null : (
             <>
-              <button className="btn w-full" disabled={busy || a.status === "submitted"} onClick={() => save({ status: "submitted" }, "Sent to the editor for review ✓")}>
+              <button className="btn w-full" disabled={busy || a.status === "submitted"} onClick={() => {
+                const words = a.body.trim().split(/\s+/).filter(Boolean).length;
+                if (!a.title.trim() || a.title.trim() === "Untitled story") return setMsg({ kind: "err", text: "Give your story a headline before submitting." });
+                if (words < 40) return setMsg({ kind: "err", text: `Your story is only ${words} ${words === 1 ? "word" : "words"} long. Write the story before submitting it for review.` });
+                void save({ status: "submitted" }, "Sent to the editor for review ✓");
+              }}>
                 {a.status === "submitted" ? "Waiting for review" : "Submit for review"}
               </button>
               <button className="btn-ghost w-full justify-center" disabled={busy} onClick={() => save({}, "Draft saved")}>Save draft</button>
