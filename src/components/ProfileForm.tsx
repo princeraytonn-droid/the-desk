@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import type { Profile } from "@/lib/types";
+import AvatarCropper from "@/components/AvatarCropper";
 
 export function ProfileForm({ me, email }: { me: Profile; email: string }) {
   const supabase = useMemo(() => createClient(), []);
@@ -14,13 +15,23 @@ export function ProfileForm({ me, email }: { me: Profile; email: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof Profile) => (e: { target: { value: string } }) => setP((x) => ({ ...x, [k]: e.target.value }));
 
-  const upload = async (f?: File) => {
+  const [picked, setPicked] = useState<File | null>(null);
+  const pick = (f?: File) => {
+    if (fileRef.current) fileRef.current.value = "";
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) return setMsg({ kind: "err", text: "Photos must be under 5 MB." });
-    const path = `${me.id}/avatar-${Date.now().toString(36)}.${(f.name.split(".").pop() || "jpg").toLowerCase()}`;
-    const { error } = await supabase.storage.from("media").upload(path, f);
+    if (!f.type.startsWith("image/")) return setMsg({ kind: "err", text: "Choose an image file." });
+    if (f.size > 20 * 1024 * 1024) return setMsg({ kind: "err", text: "Photos must be under 20 MB." });
+    setMsg(null);
+    setPicked(f);
+  };
+
+  const upload = async (blob: Blob) => {
+    setPicked(null);
+    const path = `${me.id}/avatar-${Date.now().toString(36)}.jpg`;
+    const { error } = await supabase.storage.from("media").upload(path, blob, { contentType: "image/jpeg" });
     if (error) return setMsg({ kind: "err", text: error.message });
     setP((x) => ({ ...x, avatar_url: supabase.storage.from("media").getPublicUrl(path).data.publicUrl }));
+    setMsg({ kind: "ok", text: "Photo ready. Save your profile to keep it." });
   };
 
   const save = async (e: FormEvent) => {
@@ -45,8 +56,9 @@ export function ProfileForm({ me, email }: { me: Profile; email: string }) {
       <div className="flex items-center gap-5">
         {p.avatar_url ? <img src={p.avatar_url} alt="" className="h-20 w-20 rounded-full object-cover" />
           : <span className="flex h-20 w-20 items-center justify-center rounded-full bg-panel text-2xl font-semibold">{(p.full_name || "?").slice(0, 1)}</span>}
-        <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>Upload photo</button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
+        <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>{p.avatar_url ? "Change photo" : "Upload photo"}</button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        {picked && <AvatarCropper file={picked} onCancel={() => setPicked(null)} onDone={upload} />}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div><label htmlFor="n" className="label">Name</label><input id="n" className="field" required value={p.full_name} onChange={set("full_name")} /></div>
