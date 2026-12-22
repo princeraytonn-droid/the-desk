@@ -29,6 +29,7 @@ export default async function AuthorPage({ params }: Props) {
         {p.title && <div className="eyebrow mt-2">{p.title}</div>}
         {p.bio && <p className="mt-4 max-w-xl text-muted">{p.bio}</p>}
         <div className="mt-4 flex gap-4 text-sm text-muted">
+          {p.website && <a href={p.website} target="_blank" rel="noopener" className="hover:text-orange">Portfolio ↗</a>}
           {p.linkedin && <a href={p.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-orange">LinkedIn ↗</a>}
           {p.twitter && <a href={`https://x.com/${p.twitter.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="hover:text-orange">X ↗</a>}
         </div>

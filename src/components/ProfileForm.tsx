@@ -6,6 +6,13 @@ import { createClient } from "@/lib/supabase/browser";
 import type { Profile } from "@/lib/types";
 import AvatarCropper from "@/components/AvatarCropper";
 
+// Add https:// if the writer leaves it off
+const normUrl = (v?: string | null) => {
+  const t = (v ?? "").trim();
+  if (!t) return null;
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+};
+
 export function ProfileForm({ me, email }: { me: Profile; email: string }) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -40,6 +47,7 @@ export function ProfileForm({ me, email }: { me: Profile; email: string }) {
     const { error } = await supabase.from("profiles").update({
       full_name: p.full_name.trim(), title: p.title?.trim() || null, bio: p.bio?.trim() || null,
       avatar_url: p.avatar_url, twitter: p.twitter?.trim() || null, linkedin: p.linkedin?.trim() || null,
+      website: normUrl(p.website),
     }).eq("id", me.id);
     setBusy(false);
     setMsg(error ? { kind: "err", text: error.message } : { kind: "ok", text: "Profile saved" });
@@ -68,6 +76,7 @@ export function ProfileForm({ me, email }: { me: Profile; email: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <div><label htmlFor="li" className="label">LinkedIn URL</label><input id="li" className="field" value={p.linkedin ?? ""} onChange={set("linkedin")} /></div>
         <div><label htmlFor="tw" className="label">X handle</label><input id="tw" className="field" placeholder="@" value={p.twitter ?? ""} onChange={set("twitter")} /></div>
+        <div className="md:col-span-2"><label htmlFor="web" className="label">Personal portfolio or website</label><input id="web" type="text" inputMode="url" className="field" placeholder="yourname.com" value={p.website ?? ""} onChange={set("website")} /></div>
       </div>
       {msg && <p role="status" className={`text-sm ${msg.kind === "ok" ? "text-ok" : "text-danger"}`}>{msg.text}</p>}
       <button className="btn" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>

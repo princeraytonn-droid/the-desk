@@ -10,6 +10,7 @@ export type Profile = {
   avatar_url: string | null;
   twitter: string | null;
   linkedin: string | null;
+  website?: string | null;
   role: "editor" | "writer";
 };
 

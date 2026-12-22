@@ -170,6 +170,13 @@ export default async function StoryPage({ params }: Props) {
                 <Link href={`/author/${a.author.slug}`} className="font-semibold hover:text-orange">{a.author.full_name}</Link>
                 {a.author.title && <div className="text-xs text-muted">{a.author.title}</div>}
                 {a.author.bio && <p className="mt-2 text-sm text-muted">{a.author.bio}</p>}
+                {(a.author.website || a.author.linkedin || a.author.twitter) && (
+                  <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted">
+                    {a.author.website && <a href={a.author.website} target="_blank" rel="noopener" className="hover:text-orange">Portfolio ↗</a>}
+                    {a.author.linkedin && <a href={a.author.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-orange">LinkedIn ↗</a>}
+                    {a.author.twitter && <a href={`https://x.com/${a.author.twitter.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="hover:text-orange">X ↗</a>}
+                  </div>
+                )}
               </div>
             </div>
           )}
