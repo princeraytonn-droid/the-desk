@@ -12,11 +12,24 @@ export default function Welcome() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
 
   useEffect(() => {
     const check = async () => {
-      const code = new URLSearchParams(window.location.search).get("code");
-      if (code) await supabase.auth.exchangeCodeForSession(code);
+      const q = new URLSearchParams(window.location.search);
+      const h = new URLSearchParams(window.location.hash.slice(1));
+      const err = h.get("error_description") || q.get("error_description");
+      if (err) setReason(err.replace(/\+/g, " "));
+      // Invite links from Supabase arrive with tokens in the #hash (implicit flow);
+      // reset links from this site arrive with ?code= (PKCE); newer templates use ?token_hash=.
+      if (h.get("access_token") && h.get("refresh_token")) {
+        await supabase.auth.setSession({ access_token: h.get("access_token")!, refresh_token: h.get("refresh_token")! });
+        history.replaceState(null, "", window.location.pathname);
+      } else if (q.get("token_hash") && q.get("type")) {
+        await supabase.auth.verifyOtp({ token_hash: q.get("token_hash")!, type: q.get("type") as "invite" | "recovery" });
+      } else if (q.get("code")) {
+        await supabase.auth.exchangeCodeForSession(q.get("code")!);
+      }
       const { data } = await supabase.auth.getUser();
       if (data.user) {
         setName((data.user.user_metadata?.full_name as string) || "");
@@ -49,6 +62,7 @@ export default function Welcome() {
       <div className="mx-auto max-w-md rounded-2xl border rule p-8 text-center">
         <h1 className="headline text-2xl">This link has expired</h1>
         <p className="mt-3 text-sm text-muted">Invitation links work once and expire. Ask the editor to send a new one.</p>
+        {reason && <p className="mt-2 text-xs text-muted">Reason: {reason}</p>}
       </div>
     );
 
