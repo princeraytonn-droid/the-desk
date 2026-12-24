@@ -29,6 +29,9 @@ const toLocal = (iso: string | null) => {
 };
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
 
+// Repair links typed as [text]https://… or [text]https://…) into [text](https://…)
+const fixLinks = (md: string) => md.replace(/\[([^\]\n]+)\]\s?(https?:\/\/[^\s)]+)\)?/g, "[$1]($2)");
+
 export function StoryEditor({ me, initial, sections, companies: allCompanies, initialTags }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -67,7 +70,7 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
       title: next.title.trim(),
       slug: slug || `story-${Date.now().toString(36)}`,
       dek: next.dek?.trim() || null,
-      body: next.body,
+      body: fixLinks(next.body),
       cover_url: next.cover_url,
       cover_caption: next.cover_caption?.trim() || null,
       section_slug: next.section_slug,
@@ -134,6 +137,19 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
       el.focus();
       el.setSelectionRange(s + before.length, s + before.length + sel.length);
     });
+  };
+  // Link button: ask for the address, so writers never type the markdown by hand
+  const insertLink = () => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const { selectionStart: s, selectionEnd: e, value } = el;
+    let url = (prompt("Paste the link address", "https://") ?? "").trim();
+    if (!url || url === "https://") return;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    const text = value.slice(s, e).trim() || prompt("Text to show for the link", "") || url;
+    const md = `[${text}](${url})`;
+    set("body", value.slice(0, s) + md + value.slice(e));
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + md.length, s + md.length); });
   };
   const linePrefix = (prefix: string) => {
     const el = bodyRef.current;
@@ -230,7 +246,7 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
                     ["❝", () => linePrefix("> "), "Quote"],
                     ["•", () => linePrefix("- "), "Bullet list"],
                     ["1.", () => linePrefix("1. "), "Numbered list"],
-                    ["Link", () => wrap("[", "](https://)", "link text"), "Link"],
+                    ["Link", insertLink, "Link"],
                   ].map(([l, fn, title]) => (
                     <button key={title as string} type="button" title={title as string} aria-label={title as string}
                       onClick={fn as () => void} className="rounded-md px-2.5 py-1.5 text-muted hover:bg-panel hover:text-soft">{l as string}</button>
