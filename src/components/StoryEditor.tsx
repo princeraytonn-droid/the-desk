@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
+import { storyMarkdown } from "@/lib/markdown";
 import remarkGfm from "remark-gfm";
 import { createClient } from "@/lib/supabase/browser";
 import DeleteStoryButton from "@/components/DeleteStoryButton";
@@ -263,7 +264,7 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
                 placeholder={"Write the story here.\n\n## Use headings for sections\n\n> Quotes look like this\n\nLink to sources in the text and list them under Sources."} />
             ) : (
               <div className="prose-desk min-h-[28rem] p-6">
-                {a.body.trim() ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{a.body}</ReactMarkdown> : <p className="text-muted">Nothing to preview yet.</p>}
+                {a.body.trim() ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{storyMarkdown(a.body)}</ReactMarkdown> : <p className="text-muted">Nothing to preview yet.</p>}
               </div>
             )}
           </div>

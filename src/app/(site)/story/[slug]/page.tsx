@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { bySection, story } from "@/lib/queries";
 import { SITE, fmtDate, isLiveBreaking } from "@/lib/site";
+import { storyMarkdown } from "@/lib/markdown";
 import { StoryCard } from "@/components/Stories";
 import { ShareButtons } from "@/components/ShareButtons";
 
@@ -129,7 +130,7 @@ export default async function StoryPage({ params }: Props) {
           <div className="prose-desk">
             <ReactMarkdown remarkPlugins={[remarkGfm]}
               components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> }}>
-              {a.body}
+              {storyMarkdown(a.body)}
             </ReactMarkdown>
           </div>
 

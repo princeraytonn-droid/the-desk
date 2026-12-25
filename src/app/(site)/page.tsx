@@ -21,9 +21,13 @@ export default async function Home() {
   const lead = breaking ?? stories[0];
   const rest = stories.filter((s) => s.id !== lead.id);
   const top = rest.slice(0, 3);
-  const river = rest.slice(3, 15);
-  const analysis = stories.filter((s) => s.section_slug === "analysis" && s.id !== lead.id).slice(0, 4);
-  const africa = stories.filter((s) => s.section_slug === "africa-desk" && s.id !== lead.id).slice(0, 4);
+  // Each story appears once. The side columns only open when there are enough stories to fill both.
+  const more = rest.slice(3);
+  const side = (slug: string) => (more.length >= 6 ? more.filter((s) => s.section_slug === slug).slice(0, 2) : []);
+  const analysis = side("analysis");
+  const africa = side("africa-desk");
+  const inSide = new Set([...analysis, ...africa].map((s) => s.id));
+  const river = more.filter((s) => !inSide.has(s.id)).slice(0, 12);
 
   return (
     <>
@@ -37,11 +41,14 @@ export default async function Home() {
           </div>
         )}
 
+        {more.length > 0 && (
         <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_22rem]">
-          <section aria-labelledby="latest-h">
-            <h2 id="latest-h" className="eyebrow border-b rule pb-3">Latest</h2>
-            {river.length ? river.map((a) => <StoryRow key={a.id} a={a} />) : <p className="py-6 text-sm text-muted">More stories soon.</p>}
-          </section>
+          {river.length > 0 && (
+            <section aria-labelledby="latest-h">
+              <h2 id="latest-h" className="eyebrow border-b rule pb-3">Latest</h2>
+              {river.map((a) => <StoryRow key={a.id} a={a} />)}
+            </section>
+          )}
 
           <aside className="space-y-12">
             {analysis.length > 0 && (
@@ -70,6 +77,7 @@ export default async function Home() {
             </section>
           </aside>
         </div>
+        )}
       </div>
     </>
   );
