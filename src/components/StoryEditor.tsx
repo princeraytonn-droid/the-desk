@@ -8,7 +8,7 @@ import remarkGfm from "remark-gfm";
 import { createClient } from "@/lib/supabase/browser";
 import DeleteStoryButton from "@/components/DeleteStoryButton";
 import { refreshPublic } from "@/app/admin/actions";
-import type { Article, Company, Profile, Section, Source, Status } from "@/lib/types";
+import type { Article, Company, Profile, Revision, Section, Source, Status } from "@/lib/types";
 
 type Props = {
   me: Profile;
@@ -16,6 +16,10 @@ type Props = {
   sections: Section[];
   companies: Company[];
   initialTags: string[];
+  /** Set when a writer is proposing changes to a live story. "rev" is null until the first save. */
+  update?: { rev: Revision | null; liveChanged: boolean };
+  /** On a live story: whether its writer has an update in progress */
+  pending?: "draft" | "submitted" | null;
 };
 
 const slugify = (t: string) =>
@@ -33,10 +37,11 @@ const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
 // Repair links typed as [text]https://… or [text]https://…) into [text](https://…)
 const fixLinks = (md: string) => md.replace(/\[([^\]\n]+)\]\s?(https?:\/\/[^\s)]+)\)?/g, "[$1]($2)");
 
-export function StoryEditor({ me, initial, sections, companies: allCompanies, initialTags }: Props) {
+export function StoryEditor({ me, initial, sections, companies: allCompanies, initialTags, update, pending = null }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
-  const editor = me.role === "editor";
+  const updating = !!update;
+  const editor = me.role === "editor" && !updating;
   const own = initial.author_id === me.id;
 
   const [a, setA] = useState<Article>(initial);
@@ -52,7 +57,12 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
   const fileRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
 
-  const locked = !editor && !(own && (a.status === "draft" || a.status === "submitted"));
+  const [rev, setRev] = useState<Revision | null>(update?.rev ?? null);
+  const [kind, setKind] = useState<Revision["kind"]>(update?.rev?.kind ?? "fix");
+  const [note, setNote] = useState(update?.rev?.change_note ?? "");
+  const [correction, setCorrection] = useState("");
+
+  const locked = updating ? rev?.status === "submitted" : !editor && !(own && a.status === "draft");
   const set = <K extends keyof Article>(k: K, v: Article[K]) => setA((x) => ({ ...x, [k]: v }));
   const words = a.body.trim() ? a.body.trim().split(/\s+/).length : 0;
   const scheduled = a.status === "published" && a.published_at && new Date(a.published_at) > new Date();
@@ -80,10 +90,23 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
       seo_description: next.seo_description?.trim() || null,
       status: next.status,
       ...(editor
-        ? { is_breaking: next.is_breaking, breaking_until: next.breaking_until, published_at: next.published_at, editor_note: next.editor_note?.trim() || null }
+        ? { is_breaking: next.is_breaking, breaking_until: next.breaking_until, published_at: next.published_at, editor_note: next.editor_note?.trim() || null,
+            corrections: correction.trim() ? [...next.corrections, { at: new Date().toISOString(), note: correction.trim() }] : next.corrections }
         : {}),
     };
-    const { data, error } = await supabase.from("articles").update(row).eq("id", a.id).select("*").single();
+    // Company tags: replace the set
+    const saveTags = async () => {
+      await supabase.from("article_companies").delete().eq("article_id", a.id);
+      if (tags.length) await supabase.from("article_companies").insert(tags.map((t) => ({ article_id: a.id, company_slug: t })));
+    };
+    // A writer's tags go first, because the story locks the moment it's submitted
+    if (!editor && a.status === "draft") await saveTags();
+    // Only save over the copy that was opened, so nobody's changes are lost silently
+    const { data, error } = await supabase.from("articles").update(row).eq("id", a.id).eq("updated_at", a.updated_at).select("*").maybeSingle();
+    if (!error && !data) {
+      setBusy(false);
+      return setMsg({ kind: "err", text: "This story was changed after you opened it, so nothing was saved. Copy any edits you want to keep, then reload the page to see the latest version." });
+    }
     if (error) {
       setBusy(false);
       const text = error.message.includes("articles_slug_key")
@@ -91,15 +114,45 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
         : error.message;
       return setMsg({ kind: "err", text });
     }
-    // Company tags: replace the set
-    await supabase.from("article_companies").delete().eq("article_id", a.id);
-    if (tags.length) await supabase.from("article_companies").insert(tags.map((t) => ({ article_id: a.id, company_slug: t })));
+    if (editor) await saveTags();
 
     setA(data as Article);
+    setCorrection("");
     if (!slugTouched) setSlugTouched(true);
     if ((data as Article).status === "published" || initial.status === "published") await refreshPublic((data as Article).slug);
     setBusy(false);
     setMsg({ kind: "ok", text: okText });
+    router.refresh();
+  };
+
+  // ─── Updates to a live story ──────────────────────────────────────────────
+  const saveUpdate = async (status: Revision["status"], okText: string) => {
+    if (!a.title.trim()) return setMsg({ kind: "err", text: "Add a headline first." });
+    if (status === "submitted" && !note.trim()) return setMsg({ kind: "err", text: "Say what changed before you submit." });
+    setBusy(true);
+    setMsg(null);
+    const row = {
+      title: a.title.trim(), dek: a.dek?.trim() || null, body: fixLinks(a.body), cover_url: a.cover_url, cover_caption: a.cover_caption?.trim() || null,
+      sources: a.sources.filter((s) => s.url.trim()), seo_title: a.seo_title?.trim() || null, seo_description: a.seo_description?.trim() || null,
+      tags, kind, change_note: note.trim() || null, status,
+    };
+    const q = rev
+      ? supabase.from("article_revisions").update(row).eq("id", rev.id)
+      : supabase.from("article_revisions").insert({ ...row, article_id: a.id, base_updated_at: initial.updated_at });
+    const { data, error } = await q.select("*").maybeSingle();
+    setBusy(false);
+    if (error || !data) return setMsg({ kind: "err", text: error?.message ?? "This update was already published or discarded. Reload the page to see the live story." });
+    setRev(data as Revision);
+    setMsg({ kind: "ok", text: okText });
+    router.refresh();
+  };
+  const discardUpdate = async () => {
+    if (!confirm("Discard your changes?\n\nThe live story stays as it is. This can't be undone.")) return;
+    if (rev) {
+      const { error } = await supabase.from("article_revisions").delete().eq("id", rev.id);
+      if (error) return setMsg({ kind: "err", text: error.message });
+    }
+    router.push(`/admin/story/${a.id}`);
     router.refresh();
   };
 
@@ -199,22 +252,31 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
       <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
           <a href="/admin" className="hover:text-soft">← Stories</a>
-          <span className="rounded-full bg-[var(--line)] px-2 py-0.5 font-semibold uppercase tracking-wider">{statusLabel[a.status]}</span>
+          <span className="rounded-full bg-[var(--line)] px-2 py-0.5 font-semibold uppercase tracking-wider">{updating ? (rev?.status === "submitted" ? "Update in review" : "Update to live story") : statusLabel[a.status]}</span>
           {initial.author && <span>by {initial.author.full_name}</span>}
           {a.status === "published" && !scheduled && (
             <a href={`/story/${a.slug}`} target="_blank" className="text-orange hover:underline">View live ↗</a>
           )}
         </div>
 
-        {a.editor_note && !editor && (
+        {update?.liveChanged && !locked && (
+          <div className="rounded-xl border border-orange/40 bg-orange/10 p-4 text-sm">
+            The live story has changed since you started this update. The editor will see that when reviewing. To work from the latest version, discard this update and start again.
+          </div>
+        )}
+        {(updating ? rev?.editor_note : a.editor_note) && !editor && (
           <div className="rounded-xl border border-orange/40 bg-orange/10 p-4 text-sm">
             <div className="eyebrow mb-1">Note from the editor</div>
-            {a.editor_note}
+            {updating ? rev?.editor_note : a.editor_note}
           </div>
         )}
         {locked && (
           <div className="rounded-xl border rule p-4 text-sm text-muted">
-            This story is {a.status === "published" ? "published" : a.status}. Only the editor can change it now.
+            {updating || a.status === "submitted"
+              ? "This is waiting for the editor. Withdraw it if you want to keep editing."
+              : a.status === "published"
+                ? "This story is published. Suggest an edit to change it. Readers keep seeing the current version until an editor approves yours."
+                : "This story is archived. Only an editor can change it."}
           </div>
         )}
 
@@ -293,9 +355,9 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
 
           {/* SEO */}
           <details className="rounded-xl border rule p-5">
-            <summary className="cursor-pointer font-semibold">Web address & search preview</summary>
+            <summary className="cursor-pointer font-semibold">{updating ? "Search preview" : "Web address & search preview"}</summary>
             <div className="mt-4 space-y-4">
-              <div>
+              <div hidden={updating}>
                 <label htmlFor="slug" className="label">Web address</label>
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-muted">/story/</span>
@@ -348,28 +410,80 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
                 <button className="w-full text-xs text-muted hover:text-soft" disabled={busy} onClick={() => save({ status: "draft" }, "Restored to drafts")}>Restore to drafts</button>
               )}
             </>
-          ) : locked ? null : (
+          ) : updating ? (
             <>
-              <button className="btn w-full" disabled={busy || a.status === "submitted"} onClick={() => {
+              <fieldset disabled={locked} className="space-y-3">
+                <legend className="font-semibold">What changed?</legend>
+                {([["fix", "Small fix or improvement", "Spelling, wording, a better photo or link"], ["correction", "Factual correction", "A name, number, date or claim was wrong"]] as const).map(([k, l, d]) => (
+                  <label key={k} className="flex cursor-pointer gap-3 text-sm">
+                    <input type="radio" name="kind" className="mt-1 accent-[var(--color-orange)]" checked={kind === k} onChange={() => setKind(k)} />
+                    <span>{l}<span className="block text-xs text-muted">{d}</span></span>
+                  </label>
+                ))}
+                <textarea aria-label="What changed" rows={3} maxLength={400} className="field text-sm" value={note} onChange={(e) => setNote(e.target.value)}
+                  placeholder={kind === "correction" ? "An earlier version said the deal was worth $5bn. It is $5.6bn." : "Fixed a typo in the headline."} />
+                <p className="text-xs text-muted">{kind === "correction" ? "Readers will see this note at the end of the story." : "Only the editor sees this."}</p>
+              </fieldset>
+              {locked ? (
+                <button className="btn-ghost w-full justify-center" disabled={busy} onClick={() => saveUpdate("draft", "Withdrawn. You can keep editing.")}>Withdraw to keep editing</button>
+              ) : (
+                <>
+                  <button className="btn w-full" disabled={busy} onClick={() => saveUpdate("submitted", "Sent to the editor for review ✓")}>Submit update</button>
+                  <button className="btn-ghost w-full justify-center" disabled={busy} onClick={() => saveUpdate("draft", "Saved. The live story hasn't changed.")}>Save for later</button>
+                </>
+              )}
+              <button className="w-full text-xs text-muted hover:text-danger" disabled={busy} onClick={discardUpdate}>Discard update</button>
+            </>
+          ) : own && a.status === "published" ? (
+            <a href={`/admin/story/${a.id}/update`} className="btn w-full justify-center text-center">
+              {pending === "submitted" ? "See your update in review" : pending ? "Continue your update" : "Suggest an edit"}
+            </a>
+          ) : own && a.status === "submitted" ? (
+            <>
+              <button className="btn w-full" disabled>Waiting for review</button>
+              <button className="btn-ghost w-full justify-center" disabled={busy} onClick={() => save({ status: "draft" }, "Back to drafts. You can edit again.")}>Withdraw to keep editing</button>
+            </>
+          ) : locked ? <p className="text-sm text-muted">Nothing to do here.</p> : (
+            <>
+              <button className="btn w-full" disabled={busy} onClick={() => {
                 const words = a.body.trim().split(/\s+/).filter(Boolean).length;
                 if (!a.title.trim() || a.title.trim() === "Untitled story") return setMsg({ kind: "err", text: "Give your story a headline before submitting." });
                 if (words < 40) return setMsg({ kind: "err", text: `Your story is only ${words} ${words === 1 ? "word" : "words"} long. Write the story before submitting it for review.` });
                 void save({ status: "submitted" }, "Sent to the editor for review ✓");
               }}>
-                {a.status === "submitted" ? "Waiting for review" : "Submit for review"}
+                Submit for review
               </button>
               <button className="btn-ghost w-full justify-center" disabled={busy} onClick={() => save({}, "Draft saved")}>Save draft</button>
-              {a.status === "submitted" && (
-                <button className="w-full text-xs text-muted hover:text-soft" disabled={busy} onClick={() => save({ status: "draft" }, "Back to drafts")}>Withdraw to keep editing</button>
-              )}
             </>
           )}
-          {(editor || (own && a.status === "draft")) && (
+          {!updating && (editor || (own && a.status === "draft")) && (
             <div className="border-t rule pt-3">
               <DeleteStoryButton id={a.id} title={a.title} published={a.status === "published"} variant="panel" after="list" />
             </div>
           )}
         </div>
+
+        {editor && pending && (
+          <a href={`/admin/story/${a.id}/update`} className="block rounded-xl border border-orange/40 bg-orange/10 p-5 text-sm hover:border-orange">
+            <span className="font-semibold">{pending === "submitted" ? "An update is waiting for your review →" : "The writer is working on an update"}</span>
+            <span className="mt-1 block text-xs text-muted">{pending === "submitted" ? "Review it before you edit this story yourself." : "If you change the story now, they'll be told it moved on."}</span>
+          </a>
+        )}
+
+        {/* Correction note (editor, live stories) */}
+        {editor && a.status === "published" && (
+          <div className="rounded-xl border rule p-5">
+            <label htmlFor="corr" className="label">Correction note (only when a fact was wrong)</label>
+            {a.corrections.map((c, i) => (
+              <div key={c.at} className="mb-2 flex items-start justify-between gap-2 rounded-md bg-panel p-2.5 text-xs">
+                <span>{c.note}</span>
+                <button type="button" aria-label="Remove correction note" className="text-muted hover:text-danger" onClick={() => set("corrections", a.corrections.filter((_, j) => j !== i))}>✕</button>
+              </div>
+            ))}
+            <textarea id="corr" rows={2} maxLength={400} className="field text-sm" value={correction} onChange={(e) => setCorrection(e.target.value)} placeholder="An earlier version said…" />
+            <p className="mt-1 text-xs text-muted">Readers see it at the end of the story once you update it.</p>
+          </div>
+        )}
 
         {/* Breaking (editor) */}
         {editor && (
@@ -392,7 +506,7 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
 
         <fieldset disabled={locked} className="space-y-5">
           {/* Section */}
-          <div className="rounded-xl border rule p-5">
+          <div className="rounded-xl border rule p-5" hidden={updating}>
             <label htmlFor="sec" className="label">Section</label>
             <select id="sec" className="field" value={a.section_slug} onChange={(e) => set("section_slug", e.target.value)}>
               {sections.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
@@ -440,7 +554,7 @@ export function StoryEditor({ me, initial, sections, companies: allCompanies, in
         </fieldset>
 
         {/* Editor note */}
-        {editor && !own && (
+        {editor && !own && a.status !== "published" && (
           <div className="rounded-xl border rule p-5">
             <label htmlFor="note" className="label">Note to the writer</label>
             <textarea id="note" rows={3} className="field text-sm" value={a.editor_note ?? ""} placeholder="Feedback before publishing…" onChange={(e) => set("editor_note", e.target.value)} />

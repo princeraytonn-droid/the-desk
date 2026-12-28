@@ -77,6 +77,7 @@ export default async function StoryPage({ params }: Props) {
       logo: { "@type": "ImageObject", url: `${SITE.url}/rc-logo-color.png` },
     },
     mainEntityOfPage: url,
+    correction: a.corrections?.length ? a.corrections.map((c) => ({ "@type": "CorrectionComment", text: c.note, datePublished: c.at })) : undefined,
     citation: a.sources.length ? a.sources.map((s) => ({ "@type": "CreativeWork", name: s.title || s.url, url: s.url })) : undefined,
   };
   const crumbs = {
@@ -149,6 +150,14 @@ export default async function StoryPage({ params }: Props) {
               {storyMarkdown(a.body)}
             </ReactMarkdown>
           </div>
+
+          {a.corrections?.length > 0 && (
+            <aside id="corrections" className="mt-10 space-y-3 border-t rule pt-6 text-sm text-muted">
+              {a.corrections.map((c) => (
+                <p key={c.at}><strong className="text-soft">Correction, {fmtDate(c.at)}:</strong> {c.note}</p>
+              ))}
+            </aside>
+          )}
 
           {a.sources.length > 0 && (
             <aside className="mt-12 rounded-xl border rule p-6">

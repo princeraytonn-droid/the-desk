@@ -17,9 +17,11 @@ export default async function EditStory({ params }: { params: Promise<{ id: stri
     supabase.from("article_companies").select("company_slug").eq("article_id", id),
   ]);
   if (!article || !me) notFound();
+  const { data: rev } = await supabase.from("article_revisions").select("status").eq("article_id", id).maybeSingle();
 
   return (
     <StoryEditor
+      pending={article.status === "published" ? ((rev?.status as "draft" | "submitted") ?? null) : null}
       me={me}
       initial={article as Article & { author: { full_name: string } | null }}
       sections={(secs as Section[]) ?? []}

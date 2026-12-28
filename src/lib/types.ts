@@ -40,6 +40,21 @@ export type Article = {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  corrections: { at: string; note: string }[];
+};
+
+/** A writer's proposed changes to a live story */
+export type Revision = Pick<Article, "title" | "dek" | "body" | "cover_url" | "cover_caption" | "sources" | "seo_title" | "seo_description" | "editor_note"> & {
+  id: string;
+  article_id: string;
+  author_id: string;
+  status: "draft" | "submitted";
+  kind: "fix" | "correction";
+  change_note: string | null;
+  tags: string[];
+  base_updated_at: string;
+  created_at: string;
+  updated_at: string;
 };
 
 export type ArticleCard = Pick<

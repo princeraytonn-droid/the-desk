@@ -43,12 +43,16 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
     .limit(300);
   const { data: st } = await supabase.rpc("story_stats");
   const stats = new Map(((st as { article_id: string; views: number; reads: number }[]) ?? []).map((x) => [x.article_id, x]));
+  const { data: rv } = await supabase.from("article_revisions").select("article_id, status, kind");
+  const updates = new Map(((rv as { article_id: string; status: "draft" | "submitted"; kind: "fix" | "correction" }[]) ?? []).map((x) => [x.article_id, x]));
   const all = (data as unknown as Row[]) ?? [];
   const now = Date.now();
   const stateOf = (r: Row) =>
     r.status === "published" && r.published_at && new Date(r.published_at).getTime() > now ? "scheduled" : r.status;
-  const rows = tab === "all" ? all : all.filter((r) => stateOf(r) === tab);
-  const count = (k: string) => (k === "all" ? all.length : all.filter((r) => stateOf(r) === k).length);
+  const updateOf = (r: Row) => (r.status === "published" ? updates.get(r.id) : undefined);
+  const inTab = (r: Row, k: string) => k === "all" || stateOf(r) === k || (k === "submitted" && updateOf(r)?.status === "submitted");
+  const rows = all.filter((r) => inTab(r, tab));
+  const count = (k: string) => all.filter((r) => inTab(r, k)).length;
 
   return (
     <div>
@@ -80,14 +84,22 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
         <ul className="divide-y divide-[var(--line)] rounded-xl border rule">
           {rows.map((r) => {
             const s = stateOf(r);
+            const up = updateOf(r);
+            const mine = r.author_id === u.user!.id;
+            const toUpdate = up && (up.status === "submitted" || mine);
             return (
               <li key={r.id} className="flex items-center hover:bg-panel/60">
-                <Link href={`/admin/story/${r.id}`} className="grid min-w-0 flex-1 gap-2 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
+                <Link href={`/admin/story/${r.id}${toUpdate ? "/update" : ""}`} className="grid min-w-0 flex-1 gap-2 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${BADGE[s]}`}>
                         {s === "submitted" ? "In review" : s}
                       </span>
+                      {up && (
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${up.status === "submitted" ? BADGE.submitted : BADGE.draft}`}>
+                          {up.status === "submitted" ? (up.kind === "correction" ? "Correction to live story" : "Update to live story") : "Update started"}
+                        </span>
+                      )}
                       {r.is_breaking && <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-navy-deep">Breaking</span>}
                       <span className="text-xs text-muted">{r.section?.name}</span>
                     </div>
