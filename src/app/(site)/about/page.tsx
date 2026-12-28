@@ -64,7 +64,7 @@ export default async function AboutPage() {
           <li><strong>An editor reads everything.</strong> No story goes live until an editor has reviewed it.</li>
           <li><strong>We show our sources.</strong> When a story builds on other reporting, we name and link the original so you can check it yourself.</li>
           <li><strong>We say what we don&apos;t know.</strong> If something is unconfirmed, or reports disagree, the story says so.</li>
-          <li><strong>We write it ourselves.</strong> We don&apos;t copy other outlets&apos; articles, and we keep quotes short and credited.</li>
+          <li><strong>We don&apos;t lift other people&apos;s work.</strong> We never copy other outlets&apos; articles, and we keep quotes short and credited.</li>
         </ul>
       </Row>
 
