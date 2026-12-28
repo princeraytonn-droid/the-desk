@@ -97,6 +97,15 @@ export async function company(slug: string): Promise<Company | null> {
   return (data as Company) ?? null;
 }
 
+/** Editors, plus every writer with a live story */
+export async function team(): Promise<Profile[]> {
+  const [{ data: people }, stories] = await Promise.all([db().from("profiles").select("*").is("removed_at", null), storyIndex()]);
+  const live = new Set(stories.map((s) => s.author?.slug));
+  return ((people as Profile[]) ?? [])
+    .filter((p) => p.role === "editor" || live.has(p.slug))
+    .sort((a, b) => Number(b.role === "editor") - Number(a.role === "editor") || a.full_name.localeCompare(b.full_name));
+}
+
 export async function author(slug: string): Promise<Profile | null> {
   const { data } = await db().from("profiles").select("*").eq("slug", slug).maybeSingle();
   return (data as Profile) ?? null;

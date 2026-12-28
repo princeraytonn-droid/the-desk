@@ -25,6 +25,7 @@ export function Footer({ sections }: { sections: Section[] }) {
         <div>
           <div className="eyebrow mb-3">More</div>
           <ul className="space-y-2 text-sm text-muted">
+            <li><Link className="hover:text-soft" href="/about">About and standards</Link></li>
             <li><Link className="hover:text-soft" href="/companies">Companies</Link></li>
             <li><Link className="hover:text-soft" href="/search">Search</Link></li>
             <li><Link className="hover:text-soft" href="/rss.xml">RSS feed</Link></li>

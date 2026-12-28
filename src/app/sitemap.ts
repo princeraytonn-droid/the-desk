@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...[...newest].map(([path, lastModified]) => ({ url: `${SITE.url}${path}`, lastModified })),
     { url: `${SITE.url}/companies` },
+    { url: `${SITE.url}/about` },
     ...stories.map((s) => ({ url: `${SITE.url}/story/${s.slug}`, lastModified: s.updated_at, images: s.cover_url ? [s.cover_url.replace(/&/g, "&amp;")] : undefined })),
   ];
 }
