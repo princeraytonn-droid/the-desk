@@ -83,6 +83,15 @@ export default async function AboutPage() {
         <p>When we correct a fact, we update the story and add a note saying what changed.</p>
       </Row>
 
+      <Row id="photos" title="Photos and copyright">
+        <p>We credit the photos we use. If you own an image and want it credited differently or taken down, email {mail("Photo on The Desk", EMAIL)} and we&apos;ll act on it quickly.</p>
+      </Row>
+
+      <Row id="privacy" title="Your privacy">
+        <p>We count visits and reads so we know which stories are useful. With each one we note the page, the country, the type of device and the site you came from. We don&apos;t store your name or IP address, and we don&apos;t use advertising trackers.</p>
+        <p>Your browser remembers when you last visited, so we don&apos;t count you twice. If you email us, we use your address only to reply.</p>
+      </Row>
+
       <Row id="contact" title="Send us a story">
         <p>Agency news, a new appointment, an account win or a view from the African market: we&apos;d like to hear it. Write to {mail("Story tip for The Desk", EMAIL)}. Tell us if you&apos;d rather not be named.</p>
       </Row>
