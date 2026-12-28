@@ -41,6 +41,8 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
     .select("id, author_id, slug, title, status, is_breaking, published_at, updated_at, author:profiles!articles_author_id_fkey(full_name), section:sections(name)")
     .order("updated_at", { ascending: false })
     .limit(300);
+  const { data: st } = await supabase.rpc("story_stats");
+  const stats = new Map(((st as { article_id: string; views: number; reads: number }[]) ?? []).map((x) => [x.article_id, x]));
   const all = (data as unknown as Row[]) ?? [];
   const now = Date.now();
   const stateOf = (r: Row) =>
@@ -94,6 +96,7 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
                   <div className="text-xs text-muted md:text-right">
                     {editor && <div>{r.author?.full_name}</div>}
                     <div>Edited {timeAgo(r.updated_at)}</div>
+                    {s === "published" && <div className="tabular-nums"><span className="text-soft">{stats.get(r.id)?.views ?? 0}</span> views · <span className="text-soft">{stats.get(r.id)?.reads ?? 0}</span> reads</div>}
                   </div>
                 </Link>
                 <div className="w-12 shrink-0 pr-3">

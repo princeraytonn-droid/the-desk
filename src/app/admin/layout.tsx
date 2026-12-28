@@ -26,9 +26,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <span className="rounded-full bg-orange/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-orange">Newsroom</span>
           </Link>
           {me && (
-            <nav className="flex gap-5 text-sm text-muted">
+            <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
               <Link href="/admin" className="hover:text-soft">Stories</Link>
               {me.role === "editor" && <Link href="/admin/writers" className="hover:text-soft">Writers</Link>}
+              {me.role === "editor" && <Link href="/admin/insights" className="hover:text-soft">Insights</Link>}
               <Link href="/admin/profile" className="hover:text-soft">My profile</Link>
               <Link href="/" target="_blank" className="hover:text-soft">View site ↗</Link>
             </nav>

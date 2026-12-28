@@ -127,7 +127,7 @@ export default async function StoryPage({ params }: Props) {
           <div className="sticky top-8"><ShareButtons url={url} title={a.title} vertical /></div>
         </div>
         <div className="mx-auto w-full max-w-2xl">
-          <div className="prose-desk">
+          <div className="prose-desk" data-story-body>
             <ReactMarkdown remarkPlugins={[remarkGfm]}
               components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> }}>
               {storyMarkdown(a.body)}

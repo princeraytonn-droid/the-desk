@@ -6,6 +6,8 @@ Supabase project **The Desk** (`uxqwjiruectuaktxuscd`, EU West). The schema was 
 2. `desk_allow_owner_admin`: changes made directly in the SQL editor (no signed-in user) are trusted
 3. `desk_harden_functions`: trigger-only functions can't be called over the API
 4. `desk_profile_slug_follows_name`: author page address follows the writer's name until they first publish
+5. `desk_profile_website`, `desk_removed_writers`: portfolio link and removed writers
+6. `desk_audience_insights`: `traffic` (anonymous views and reads), `track_event` (public site), `desk_insights` (editors), `story_stats` (writers see their own)
 
 Edge function: `functions/invite-writer` (editor-only invitations; uses the service-role key inside Supabase only).
 
