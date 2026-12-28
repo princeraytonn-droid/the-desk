@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   openGraph: { siteName: `${SITE.name} ${SITE.by}`, type: "website", locale: "en_KE" },
   twitter: { card: "summary_large_image" },
   alternates: { types: { "application/rss+xml": `${SITE.url}/rss.xml` } },
+  // Lets Google and its AI answers use full previews and large photos
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   icons: { icon: "/rc-logo.png" },
 };
 

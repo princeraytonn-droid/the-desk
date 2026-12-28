@@ -1,9 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { latest, sections } from "@/lib/queries";
 import { BreakingBar, EmptyState, LeadStory, StoryCard, StoryRow } from "@/components/Stories";
-import { isLiveBreaking } from "@/lib/site";
+import { SITE, isLiveBreaking } from "@/lib/site";
+import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 60;
+export const metadata: Metadata = {
+  title: { absolute: "The Desk: advertising and agency news with an African lens" },
+  alternates: { canonical: SITE.url, types: { "application/rss+xml": `${SITE.url}/rss.xml` } },
+};
+
+const siteLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": `${SITE.url}/#site`, name: SITE.name, alternateName: "The Desk by Ray Creatives", url: SITE.url, description: SITE.tagline, inLanguage: "en", publisher: { "@id": `${SITE.url}/#org` } },
+    { "@type": "NewsMediaOrganization", "@id": `${SITE.url}/#org`, name: "The Desk by Ray Creatives", url: SITE.url, logo: `${SITE.url}/rc-logo-color.png`, description: SITE.tagline, areaServed: "Africa",
+      address: { "@type": "PostalAddress", addressLocality: "Nairobi", addressCountry: "KE" }, parentOrganization: { "@type": "Organization", name: "Ray Creatives", url: SITE.studio } },
+  ],
+};
 
 export default async function Home() {
   const [stories, secs] = await Promise.all([latest(40), sections()]);
@@ -31,6 +46,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={siteLd} />
       {breaking && <BreakingBar a={breaking} />}
       <div className="mx-auto max-w-7xl px-5 py-10 md:px-8">
         <LeadStory a={lead} />

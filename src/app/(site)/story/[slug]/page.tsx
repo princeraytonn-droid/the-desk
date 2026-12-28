@@ -4,9 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { bySection, story } from "@/lib/queries";
+import { relatedTo, story } from "@/lib/queries";
 import { SITE, fmtDate, isLiveBreaking } from "@/lib/site";
 import { storyMarkdown } from "@/lib/markdown";
+import { personLd } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
 import { StoryCard } from "@/components/Stories";
 import { ShareButtons } from "@/components/ShareButtons";
 
@@ -37,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       section: a.section?.name,
       authors: a.author ? [a.author.full_name] : undefined,
       tags: a.companies.map((c) => c.company.name),
-      images: [{ url: image, width: 1200, height: 630, alt: a.title }],
+      images: [a.cover_url ? { url: image, alt: a.title } : { url: image, width: 1200, height: 630, alt: a.title }],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -49,7 +51,7 @@ export default async function StoryPage({ params }: Props) {
   if (!a) notFound();
 
   const url = `${SITE.url}/story/${a.slug}`;
-  const related = (await bySection(a.section_slug, 5)).filter((r) => r.id !== a.id).slice(0, 3);
+  const related = await relatedTo(a);
   const live = isLiveBreaking(a);
   const updated = a.published_at && new Date(a.updated_at).getTime() - new Date(a.published_at).getTime() > 10 * 60 * 1000;
 
@@ -58,25 +60,39 @@ export default async function StoryPage({ params }: Props) {
     "@type": "NewsArticle",
     headline: a.title,
     description: a.dek ?? undefined,
-    image: a.cover_url ? [a.cover_url] : undefined,
+    image: [a.cover_url || `${SITE.url}/og/${a.slug}`],
     datePublished: a.published_at,
     dateModified: a.updated_at,
     articleSection: a.section?.name,
-    keywords: a.companies.map((c) => c.company.name).join(", ") || undefined,
-    author: a.author ? [{ "@type": "Person", name: a.author.full_name, url: `${SITE.url}/author/${a.author.slug}` }] : undefined,
+    wordCount: a.body.trim().split(/\s+/).length,
+    inLanguage: "en",
+    isAccessibleForFree: true,
+    about: a.companies.length ? a.companies.map((c) => ({ "@type": "Organization", name: c.company.name, url: c.company.website ?? undefined })) : undefined,
+    author: a.author ? [personLd(a.author)] : undefined,
     publisher: {
-      "@type": "Organization",
+      "@type": "NewsMediaOrganization",
+      "@id": `${SITE.url}/#org`,
       name: "The Desk by Ray Creatives",
       url: SITE.url,
       logo: { "@type": "ImageObject", url: `${SITE.url}/rc-logo-color.png` },
     },
     mainEntityOfPage: url,
-    isBasedOn: a.sources.length ? a.sources.map((s) => s.url) : undefined,
+    citation: a.sources.length ? a.sources.map((s) => ({ "@type": "CreativeWork", name: s.title || s.url, url: s.url })) : undefined,
+  };
+  const crumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: SITE.name, item: SITE.url },
+      ...(a.section ? [{ "@type": "ListItem", position: 2, name: a.section.name, item: `${SITE.url}/section/${a.section.slug}` }] : []),
+      { "@type": "ListItem", position: a.section ? 3 : 2, name: a.title },
+    ],
   };
 
   return (
     <article className="mx-auto max-w-7xl px-5 py-10 md:px-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={crumbs} />
 
       <header className="mx-auto max-w-3xl text-center">
         <div className="flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.18em]">

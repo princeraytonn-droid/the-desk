@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import { companies } from "@/lib/queries";
 
 export const revalidate = 300;
-export const metadata: Metadata = { title: "Companies", description: "The holding companies and agencies The Desk covers." };
+export const metadata: Metadata = { title: "Companies we cover", alternates: { canonical: `${SITE.url}/companies` }, description: "The holding companies and agencies The Desk covers." };
 
 export default async function CompaniesPage() {
   const list = await companies();

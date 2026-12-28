@@ -1,15 +1,23 @@
 import type { MetadataRoute } from "next";
-import { companies, latest, sections } from "@/lib/queries";
+import { storyIndex } from "@/lib/queries";
 import { SITE } from "@/lib/site";
 
 export const revalidate = 600;
 
+/** Only pages with something on them: empty sections and companies are left out until their first story. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [stories, secs, cos] = await Promise.all([latest(1000), sections(), companies()]);
+  const stories = await storyIndex();
+  const newest = new Map<string, string>();
+  const touch = (path: string, d: string) => { if (d > (newest.get(path) ?? "")) newest.set(path, d); };
+  for (const s of stories) {
+    touch("", s.updated_at);
+    touch(`/section/${s.section_slug}`, s.updated_at);
+    if (s.author?.slug) touch(`/author/${s.author.slug}`, s.updated_at);
+    for (const c of s.article_companies) touch(`/company/${c.company_slug}`, s.updated_at);
+  }
   return [
-    { url: SITE.url, changeFrequency: "hourly", priority: 1 },
-    ...secs.map((s) => ({ url: `${SITE.url}/section/${s.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),
-    ...cos.map((c) => ({ url: `${SITE.url}/company/${c.slug}`, changeFrequency: "daily" as const, priority: 0.5 })),
-    ...stories.map((a) => ({ url: `${SITE.url}/story/${a.slug}`, lastModified: a.published_at ?? undefined, priority: 0.8 })),
+    ...[...newest].map(([path, lastModified]) => ({ url: `${SITE.url}${path}`, lastModified })),
+    { url: `${SITE.url}/companies` },
+    ...stories.map((s) => ({ url: `${SITE.url}/story/${s.slug}`, lastModified: s.updated_at, images: s.cover_url ? [s.cover_url.replace(/&/g, "&amp;")] : undefined })),
   ];
 }

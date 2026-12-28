@@ -58,6 +58,25 @@ export async function story(slug: string): Promise<FullArticle | null> {
   return (data as unknown as FullArticle) ?? null;
 }
 
+export type IndexRow = Pick<Article, "slug" | "section_slug" | "cover_url" | "updated_at"> & { author: { slug: string | null } | null; article_companies: { company_slug: string }[] };
+
+/** Every live story, for the sitemap */
+export async function storyIndex(): Promise<IndexRow[]> {
+  const { data } = await db()
+    .from("articles")
+    .select("slug, section_slug, cover_url, updated_at, author:profiles!articles_author_id_fkey(slug), article_companies(company_slug)")
+    .order("published_at", { ascending: false })
+    .limit(1000);
+  return (data as unknown as IndexRow[]) ?? [];
+}
+
+/** Stories to read next: same companies first, then the same section */
+export async function relatedTo(a: FullArticle, limit = 3): Promise<ArticleCard[]> {
+  const lists = await Promise.all([...a.companies.map((c) => byCompany(c.company.slug, 4)), bySection(a.section_slug, 6)]);
+  const seen = new Set([a.id]);
+  return lists.flat().filter((s) => !seen.has(s.id) && seen.add(s.id)).slice(0, limit);
+}
+
 export async function sections(): Promise<Section[]> {
   const { data } = await db().from("sections").select("*").order("sort");
   return (data as Section[]) ?? [];

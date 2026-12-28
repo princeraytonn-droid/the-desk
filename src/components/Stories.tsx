@@ -18,9 +18,9 @@ function Kicker({ a }: { a: ArticleCard }) {
   );
 }
 
-function Cover({ a, className }: { a: ArticleCard; className: string }) {
+function Cover({ a, className, first = false }: { a: ArticleCard; className: string; first?: boolean }) {
   return a.cover_url ? (
-    <img src={a.cover_url} alt="" loading="lazy" className={`w-full bg-panel object-cover ${className}`} />
+    <img src={a.cover_url} alt="" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} className={`w-full bg-panel object-cover ${className}`} />
   ) : (
     <div className={`flex w-full items-end bg-panel p-4 ${className}`} aria-hidden>
       <span className="headline text-xl text-muted/50">The Desk</span>
@@ -32,7 +32,7 @@ export function LeadStory({ a }: { a: ArticleCard }) {
   return (
     <Link href={`/story/${a.slug}`} className="group grid gap-6 md:grid-cols-[1.25fr_1fr] md:items-center">
       <div className="overflow-hidden rounded-lg">
-        <Cover a={a} className="aspect-[16/10] transition-transform duration-700 group-hover:scale-[1.02]" />
+        <Cover a={a} first className="aspect-[16/10] transition-transform duration-700 group-hover:scale-[1.02]" />
       </div>
       <div>
         <Kicker a={a} />

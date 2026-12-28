@@ -1,5 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
+import { personLd } from "@/lib/seo";
+import { SITE } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { author, byAuthor } from "@/lib/queries";
 import { EmptyState, StoryRow } from "@/components/Stories";
@@ -9,7 +12,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await author((await params).slug);
-  return p ? { title: p.full_name, description: p.bio ?? `Stories by ${p.full_name} on The Desk.` } : { title: "Author not found" };
+  return p ? { title: p.full_name, description: p.bio ?? `Stories by ${p.full_name} on The Desk.`, alternates: { canonical: `${SITE.url}/author/${p.slug}` } } : { title: "Author not found" };
 }
 
 export default async function AuthorPage({ params }: Props) {
@@ -19,6 +22,7 @@ export default async function AuthorPage({ params }: Props) {
   const items = await byAuthor(p.id);
   return (
     <div className="mx-auto max-w-4xl px-5 py-12 md:px-8">
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "ProfilePage", mainEntity: personLd(p) }} />
       <div className="mb-10 flex flex-col items-center border-b rule pb-10 text-center">
         {p.avatar_url ? (
           <img src={p.avatar_url} alt="" className="h-24 w-24 rounded-full object-cover" />
