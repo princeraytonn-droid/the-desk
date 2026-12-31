@@ -19,7 +19,10 @@ export default function Login() {
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMsg(error.message);
-      else window.location.href = "/admin";
+      else {
+        const next = new URLSearchParams(window.location.search).get("next") ?? "";
+        window.location.href = /^\/admin\/[\w/-]*$/.test(next) ? next : "/admin";
+      }
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/admin/welcome`,

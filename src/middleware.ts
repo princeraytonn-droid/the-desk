@@ -23,6 +23,8 @@ export async function middleware(request: NextRequest) {
   const open = path === "/admin/login" || path.startsWith("/admin/welcome");
   if (!data.user && !open) {
     const url = request.nextUrl.clone();
+    // Come back to the same page after signing in (a tapped notification, for example)
+    url.search = path === "/admin" ? "" : `?next=${encodeURIComponent(path)}`;
     url.pathname = "/admin/login";
     return NextResponse.redirect(url);
   }

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { newStory } from "./actions";
 import type { Profile, Status } from "@/lib/types";
 import { timeAgo } from "@/lib/site";
+import DeskApp from "@/components/DeskApp";
 import DeleteStoryButton from "@/components/DeleteStoryButton";
 
 const TABS: { key: string; label: string }[] = [
@@ -67,11 +68,13 @@ export default async function Stories({ searchParams }: { searchParams: Promise<
         <form action={newStory}><button className="btn">+ New story</button></form>
       </div>
 
+      <DeskApp editor={editor} compact />
+
       <div className="mb-6 flex gap-2 overflow-x-auto">
         {TABS.map((t) => (
           <Link key={t.key} href={t.key === "all" ? "/admin" : `/admin?tab=${t.key}`}
             className={`whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs transition-colors ${tab === t.key ? "border-orange text-soft" : "rule text-muted hover:text-soft"}`}>
-            {t.label} <span className="ml-1 text-muted">{count(t.key)}</span>
+            {t.label} <span className={`ml-1 ${editor && t.key === "submitted" && count(t.key) > 0 ? "font-bold text-orange" : "text-muted"}`}>{count(t.key)}</span>
           </Link>
         ))}
       </div>
