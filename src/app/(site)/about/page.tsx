@@ -8,7 +8,7 @@ import { personLd } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 export const revalidate = 300;
-const EMAIL = "rayscreation64@gmail.com";
+const EMAIL = "desk@raycreatives.co.ke";
 const DESCRIPTION = "Who runs The Desk, how we choose and check stories, how we use AI, and how to ask for a correction.";
 
 export const metadata: Metadata = { title: "About and editorial standards", description: DESCRIPTION, alternates: { canonical: `${SITE.url}/about` } };
